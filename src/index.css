@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-obsidian font-sans text-cream antialiased;
+  }
+
+  ::selection {
+    @apply bg-amber/30 text-cream;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-1 ring-amber ring-offset-2 ring-offset-obsidian;
+  }
+}
+
+@layer utilities {
+  .eyebrow {
+    @apply text-[0.68rem] uppercase tracking-[0.34em] text-honey/80;
+  }
+}
