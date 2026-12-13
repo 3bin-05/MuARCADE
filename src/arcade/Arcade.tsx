@@ -6,7 +6,7 @@ import { Fallback } from './Fallback';
 import { GameOverlay } from '../games/GameOverlay';
 import { JoinPanel } from '../join/JoinPanel';
 import { MACHINES } from '../data/machines';
-import { MOVE_INPUT, look } from './player';
+import { MOVE_INPUT, look, lookMouse } from './player';
 import { useSession } from '../state/session';
 
 function hasWebGL() {
@@ -70,8 +70,41 @@ export function Arcade({ onExit }: { onExit: () => void }) {
   const [toast, setToast] = useState<string | null>(null);
   const [webgl] = useState(hasWebGL);
   const [reduced, setReduced] = useState(() => window.matchMedia('(pointer: coarse)').matches);
+  const [mouseLook] = useState(() => window.matchMedia('(pointer: fine)').matches);
+  const [locked, setLocked] = useState(false);
   const { visited, markVisited } = useSession();
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const surface = useRef<HTMLDivElement | null>(null);
+
+  /** Click the scene to take the mouse, like Minecraft. Esc gives it back. */
+  const grabMouse = () => {
+    if (!mouseLook || active || showJoin) return;
+    const canvas = surface.current?.querySelector('canvas');
+    if (!canvas || document.pointerLockElement === canvas) return;
+    try {
+      const result = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch {
+      /* The browser refused the lock. The pointer hint stays visible. */
+    }
+  };
+
+  useEffect(() => {
+    const onChange = () => setLocked(Boolean(document.pointerLockElement));
+    document.addEventListener('pointerlockchange', onChange);
+    return () => document.removeEventListener('pointerlockchange', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!locked) return;
+    const onMove = (event: MouseEvent) => lookMouse(event.movementX, event.movementY);
+    document.addEventListener('mousemove', onMove);
+    return () => document.removeEventListener('mousemove', onMove);
+  }, [locked]);
+
+  useEffect(() => {
+    if ((active || showJoin) && document.pointerLockElement) document.exitPointerLock();
+  }, [active, showJoin]);
 
   const openMachine = (id: string) => {
     const machine = MACHINES.find((item) => item.id === id);
@@ -101,7 +134,10 @@ export function Arcade({ onExit }: { onExit: () => void }) {
     const onKey = (event: KeyboardEvent) => {
       if (active || showJoin) return;
       if (event.key.toLowerCase() === 'e') activate();
-      if (event.key === 'Escape') onExit();
+      if (event.key === 'Escape') {
+      if (document.pointerLockElement) return;
+      onExit();
+    }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -109,6 +145,10 @@ export function Arcade({ onExit }: { onExit: () => void }) {
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).tagName !== 'CANVAS') return;
+    if (mouseLook && event.pointerType === 'mouse') {
+      grabMouse();
+      return;
+    }
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -131,6 +171,7 @@ export function Arcade({ onExit }: { onExit: () => void }) {
     <div className="fixed inset-0 overflow-hidden bg-obsidian">
       {webgl ? (
         <div
+          ref={surface}
           className="absolute inset-0 touch-none"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -207,7 +248,7 @@ export function Arcade({ onExit }: { onExit: () => void }) {
         )}
 
         <p className="hidden text-[0.6rem] uppercase tracking-[0.22em] text-warm/60 sm:block">
-          W A S D to walk · drag to look · E to interact
+          W A S D to walk · move the mouse to look · E to interact
         </p>
         <p className="text-[0.58rem] uppercase tracking-[0.2em] text-warm/50 sm:hidden">
           Drag to look · use the arrows to walk
@@ -223,6 +264,18 @@ export function Arcade({ onExit }: { onExit: () => void }) {
         <MoveButton label="Walk back" input="back" glyph="▼" />
         <MoveButton label="Step right" input="right" glyph="▶" />
       </div>
+
+      {/* Mouse look hint, desktop only */}
+      {mouseLook && !locked && !active && !showJoin && (
+        <button
+          type="button"
+          onClick={grabMouse}
+          className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-white/15 bg-obsidian/70 px-5 py-3 text-[0.6rem] uppercase tracking-[0.22em] text-cream/80 backdrop-blur-sm transition hover:border-amber/60 hover:text-cream"
+        >
+          Click to look around
+          <span className="mt-1 block text-[0.5rem] tracking-[0.18em] text-warm/60">Esc frees the cursor</span>
+        </button>
+      )}
 
       {active && <GameOverlay machineId={active} onClose={() => setActive(null)} />}
       {showJoin && (

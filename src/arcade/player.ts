@@ -41,6 +41,12 @@ export function look(deltaX: number, deltaY: number) {
   player.pitch = clamp(player.pitch - deltaY * 0.0028, -1.05, 1.05);
 }
 
+/** Pointer lock deltas already track real mouse movement, so they need less gain. */
+export function lookMouse(deltaX: number, deltaY: number) {
+  player.yaw -= deltaX * 0.0021;
+  player.pitch = clamp(player.pitch - deltaY * 0.0019, -1.05, 1.05);
+}
+
 export function resetPlayer() {
   player.x = 0;
   player.z = 8.8;
