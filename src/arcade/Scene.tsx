@@ -1,7 +1,19 @@
 import { useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { MACHINES, LOUNGE, type Machine } from '../data/machines';
-import { makePanelTexture } from './textures';
+import { floorTexture, makePanelTexture } from './textures';
+import {
+  BambooPlant,
+  Banner,
+  Bench,
+  Chochin,
+  LowTable,
+  Noren,
+  ShojiPanel,
+  Tatami,
+  VendingMachine,
+  WoodWainscot,
+} from './details';
 
 const STONE = '#23232b';
 const STONE_DARK = '#1a1a21';
@@ -284,14 +296,65 @@ type CorridorProps = {
 
 function Corridor({ reduced, onSelect, visited }: CorridorProps) {
   const ceilingStrips = [-5, -12, -19, -26, -32];
+  const beams = [-2.5, -9.5, -16.5, -23.5, -30.5];
+  const posts = [-0.5, -4.5, -8.5, -12.5, -16.5, -20.5, -24.5, -28.5, -32.5];
+  const shoji = [-3.2, -11.2, -19.2, -27.2];
+  const lanterns: Array<[number, number, number]> = [
+    [-1.5, 2.62, -5],
+    [1.5, 2.62, -13],
+    [-1.5, 2.62, -21],
+    [1.5, 2.62, -29],
+  ];
+
+  const floorMap = useMemo(() => {
+    const map = floorTexture().clone();
+    map.needsUpdate = true;
+    map.repeat.set(3.3, 17.8);
+    return map;
+  }, []);
 
   return (
     <group>
-      {/* Interior floor */}
+      {/* Interior floor: polished stone tiles */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -16]}>
         <planeGeometry args={[6.6, 35.6]} />
-        <meshStandardMaterial color="#191920" roughness={0.26} metalness={0.5} />
+        <meshStandardMaterial map={floorMap} roughness={0.22} metalness={0.42} />
       </mesh>
+
+      {/* Inlaid lacquer runner with gold edges and cross bands */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, -16]}>
+        <planeGeometry args={[1.9, 35]} />
+        <meshStandardMaterial color="#121218" roughness={0.16} metalness={0.55} />
+      </mesh>
+      {[-0.94, 0.94].map((x) => (
+        <mesh key={x} position={[x, 0.041, -16]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.028, 35]} />
+          <meshStandardMaterial color="#6b4a20" emissive={TRIM} emissiveIntensity={0.1} />
+        </mesh>
+      ))}
+      {Array.from({ length: 9 }, (_, index) => -0.5 - index * 4).map((z) => (
+        <mesh key={`band-${z}`} position={[0, 0.041, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.86, 0.035]} />
+          <meshStandardMaterial color="#6b4a20" emissive={TRIM} emissiveIntensity={0.1} />
+        </mesh>
+      ))}
+      {/* Round stone medallions set into the floor */}
+      {[-9, -20, -31].map((z) => (
+        <group key={`medallion-${z}`} position={[0, 0.043, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh>
+            <ringGeometry args={[0.62, 0.7, 40]} />
+            <meshStandardMaterial color="#6b4a20" emissive={TRIM} emissiveIntensity={0.12} />
+          </mesh>
+          <mesh>
+            <ringGeometry args={[0.5, 0.53, 40]} />
+            <meshBasicMaterial color="#C8BBA8" transparent opacity={0.28} />
+          </mesh>
+          <mesh>
+            <circleGeometry args={[0.5, 32]} />
+            <meshStandardMaterial color="#1d1d24" roughness={0.3} metalness={0.5} />
+          </mesh>
+        </group>
+      ))}
       {/* Walls */}
       <mesh position={[-3.3, 1.9, -16]}>
         <boxGeometry args={[0.3, 3.8, 35.6]} />
@@ -320,15 +383,63 @@ function Corridor({ reduced, onSelect, visited }: CorridorProps) {
         <pointLight key={`light-${z}`} position={[0, 3.3, z]} intensity={reduced ? 14 : 26} distance={13} color="#F0C078" decay={2} />
       ))}
 
-      {/* Baseboard gold line */}
-      <mesh position={[-3.13, 0.22, -16]}>
-        <boxGeometry args={[0.04, 0.05, 35]} />
-        <meshStandardMaterial color="#2a2013" emissive="#E89B2D" emissiveIntensity={0.9} />
+      {/* Wooden wainscot on both walls, with a gold rail on top */}
+      <WoodWainscot position={[-3.10, 0, -16]} length={35} rotationY={Math.PI / 2} />
+      <WoodWainscot position={[3.10, 0, -16]} length={35} rotationY={Math.PI / 2} />
+
+      {/* Gold kick strip */}
+      <mesh position={[-3.06, 0.11, -16]}>
+        <boxGeometry args={[0.03, 0.05, 35]} />
+        <meshStandardMaterial color="#6b4a20" emissive={TRIM} emissiveIntensity={0.14} />
       </mesh>
-      <mesh position={[3.13, 0.22, -16]}>
-        <boxGeometry args={[0.04, 0.05, 35]} />
-        <meshStandardMaterial color="#2a2013" emissive="#E89B2D" emissiveIntensity={0.9} />
+      <mesh position={[3.06, 0.11, -16]}>
+        <boxGeometry args={[0.03, 0.05, 35]} />
+        <meshStandardMaterial color="#6b4a20" emissive={TRIM} emissiveIntensity={0.14} />
       </mesh>
+
+      {/* Dark wooden posts break the long walls into bays */}
+      {posts.map((z) =>
+        [-3.05, 3.05].map((x) => (
+          <mesh key={`post-${x}-${z}`} position={[x, 1.85, z]}>
+            <boxGeometry args={[0.14, 3.7, 0.16]} />
+            <meshStandardMaterial color="#2a2019" roughness={0.8} />
+          </mesh>
+        )),
+      )}
+
+      {/* Shoji screens above the cabinets, warm paper light */}
+      {shoji.map((z) => (
+        <ShojiPanel key={`shoji-left-${z}`} position={[-3.12, 2.55, z]} rotationY={Math.PI / 2} glow={reduced ? 0.18 : 0.34} />
+      ))}
+      {shoji.map((z) => (
+        <ShojiPanel key={`shoji-right-${z}`} position={[3.12, 2.55, z]} rotationY={-Math.PI / 2} glow={reduced ? 0.18 : 0.34} />
+      ))}
+
+      {/* Ceiling beams */}
+      {beams.map((z) => (
+        <mesh key={`beam-${z}`} position={[0, 3.5, z]}>
+          <boxGeometry args={[6.5, 0.2, 0.22]} />
+          <meshStandardMaterial color="#241c15" roughness={0.85} />
+        </mesh>
+      ))}
+
+      {/* Hanging paper lanterns */}
+      {lanterns.map((position, index) => (
+        <Chochin key={`chochin-${index}`} position={position} scale={1.15} light={!reduced && index % 2 === 0} />
+      ))}
+
+      {/* Wall banner */}
+      <Banner position={[-3.02, 2.35, -25.4]} rotationY={Math.PI / 2} scale={0.95} />
+
+      {/* Drinks machine near the entrance */}
+      <VendingMachine position={[2.62, 0, -1.6]} rotationY={-Math.PI / 2} />
+
+      {/* Plants soften the corners */}
+      <BambooPlant position={[-2.62, 0, -13.6]} />
+      <BambooPlant position={[2.62, 0, -30.6]} scale={0.9} />
+
+      {/* Bench along the left wall */}
+      <Bench position={[-2.86, 0, -27]} rotationY={Math.PI / 2} width={1.6} />
 
       {/* Machines */}
       {MACHINES.map((machine) => (
@@ -362,15 +473,25 @@ function Corridor({ reduced, onSelect, visited }: CorridorProps) {
       />
 
       {/* Warm doorway to the lounge, so the end of the corridor reads as a place */}
-      <mesh position={[0, 2.4, -33.45]}>
-        <boxGeometry args={[4.4, 4.8, 0.1]} />
-        <meshStandardMaterial color="#1c1712" emissive="#E89B2D" emissiveIntensity={0.22} />
+      {/* Opening: the head and jambs only, so the lounge shows through */}
+      <mesh position={[0, 3.92, -33.45]}>
+        <boxGeometry args={[4.4, 0.7, 0.12]} />
+        <meshStandardMaterial color="#1c1712" emissive="#E89B2D" emissiveIntensity={0.16} />
       </mesh>
-      <mesh position={[0, 1.85, -33.38]}>
-        <planeGeometry args={[3.4, 3.7]} />
-        <meshBasicMaterial color="#E89B2D" transparent opacity={0.1} toneMapped={false} />
+      <pointLight position={[0, 2.6, -32.6]} intensity={9} color="#F0C078" decay={2} />
+
+      {/* Timber door frame and indigo noren curtain */}
+      {[-1.78, 1.78].map((x) => (
+        <mesh key={`door-post-${x}`} position={[x, 1.9, -33.34]}>
+          <boxGeometry args={[0.16, 3.8, 0.2]} />
+          <meshStandardMaterial color="#2b2118" roughness={0.8} />
+        </mesh>
+      ))}
+      <mesh position={[0, 3.76, -33.34]}>
+        <boxGeometry args={[3.72, 0.2, 0.22]} />
+        <meshStandardMaterial color="#2b2118" roughness={0.8} />
       </mesh>
-      <pointLight position={[0, 2.6, -32.6]} intensity={18} color="#F0C078" decay={2} />
+      <Noren position={[0, 2.38, -33.3]} />
     </group>
   );
 }
@@ -400,11 +521,18 @@ function Lounge({ reduced }: { reduced: boolean }) {
     [],
   );
 
+  const loungeFloor = useMemo(() => {
+    const map = floorTexture().clone();
+    map.needsUpdate = true;
+    map.repeat.set(4.8, 3.7);
+    return map;
+  }, []);
+
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -37.4]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, -37.4]}>
         <planeGeometry args={[9.6, 7.4]} />
-        <meshStandardMaterial color="#1a1820" roughness={0.3} metalness={0.45} />
+        <meshStandardMaterial map={loungeFloor} roughness={0.24} metalness={0.4} />
       </mesh>
       <mesh position={[-4.8, 2.2, -37.4]}>
         <boxGeometry args={[0.3, 4.4, 7.4]} />
@@ -442,28 +570,60 @@ function Lounge({ reduced }: { reduced: boolean }) {
       </group>
 
       {/* Wall sign above the terminal */}
-      <mesh position={[0, 3.2, -40.88]}>
-        <planeGeometry args={[4.6, 2.3]} />
+      <mesh position={[0, 3.34, -40.86]}>
+        <boxGeometry args={[3.72, 1.9, 0.08]} />
+        <meshStandardMaterial color="#2a2019" roughness={0.75} />
+      </mesh>
+      <mesh position={[0, 3.34, -40.81]}>
+        <planeGeometry args={[3.56, 1.78]} />
         <meshBasicMaterial map={welcome} toneMapped={false} />
       </mesh>
 
-      {/* Warm rug */}
-      <mesh position={[0, 0.035, -38.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[5, 3]} />
-        <meshStandardMaterial color="#2b1f1a" roughness={0.95} />
+      {/* Shoji screens flanking the terminal */}
+      <ShojiPanel position={[-3.25, 2.36, -40.82]} rotationY={0} width={1.9} height={1.5} glow={reduced ? 0.18 : 0.3} />
+      <ShojiPanel position={[3.25, 2.36, -40.82]} rotationY={0} width={1.9} height={1.5} glow={reduced ? 0.18 : 0.3} />
+
+      {/* Lanterns in the side aisles */}
+      <Chochin position={[-3.1, 2.72, -38.4]} scale={1.05} />
+      <Chochin position={[3.1, 2.72, -38.4]} scale={1.05} />
+
+      {/* Warm rug over the tiles */}
+      <mesh position={[0, 0.035, -36.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.4, 3.2]} />
+        <meshStandardMaterial color="#3a2a20" roughness={0.95} />
       </mesh>
+      <mesh position={[0, 0.04, -36.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.2, 3]} />
+        <meshStandardMaterial color="#241a14" roughness={0.9} />
+      </mesh>
+
+      {/* Tatami mats on both sides of the rug */}
+      <Tatami position={[-3.35, 0.045, -37.9]} width={1.7} depth={0.9} />
+      <Tatami position={[3.35, 0.045, -37.9]} width={1.7} depth={0.9} />
+      <Tatami position={[-3.35, 0.045, -39]} width={1.7} depth={0.9} />
+      <Tatami position={[3.35, 0.045, -39]} width={1.7} depth={0.9} />
+
+      {/* Low tables and tea sets, clear of the walking line to the terminal */}
+      <LowTable position={[-2.95, 0.04, -36.9]} />
+      <LowTable position={[2.95, 0.04, -36.9]} />
+
+      {/* Shoji screens on the side walls */}
+      <ShojiPanel position={[-4.62, 2.5, -37.2]} rotationY={Math.PI / 2} width={2.2} height={1.4} glow={reduced ? 0.18 : 0.3} />
+      <ShojiPanel position={[4.62, 2.5, -37.2]} rotationY={-Math.PI / 2} width={2.2} height={1.4} glow={reduced ? 0.18 : 0.3} />
+
+      {/* Hanging lanterns over the table */}
+      <Chochin position={[-1.25, 2.9, -36.4]} scale={1.2} light={!reduced} />
+      <Chochin position={[1.25, 2.9, -36.4]} scale={1.2} light={!reduced} />
+
+      {/* Plants in the corners */}
+      <BambooPlant position={[-4.2, 0, -34.2]} scale={1.1} />
+      <BambooPlant position={[4.2, 0, -34.2]} scale={1.1} />
 
       {/* Benches */}
-      <mesh position={[-2.7, 0.35, -36]}>
-        <boxGeometry args={[1.6, 0.16, 0.6]} />
-        <meshStandardMaterial color="#241c17" roughness={0.8} />
-      </mesh>
-      <mesh position={[2.7, 0.35, -36]}>
-        <boxGeometry args={[1.6, 0.16, 0.6]} />
-        <meshStandardMaterial color="#241c17" roughness={0.8} />
-      </mesh>
+      <Bench position={[-2.6, 0, -39.6]} rotationY={Math.PI / 2} width={1.7} />
+      <Bench position={[2.6, 0, -39.6]} rotationY={Math.PI / 2} width={1.7} />
 
-      <pointLight position={[0, 3.6, -37]} intensity={reduced ? 30 : 48} color="#E89B2D" decay={2} />
+      <pointLight position={[0, 3.6, -37]} intensity={reduced ? 22 : 32} color="#E89B2D" decay={2} />
       <mesh position={[0, 4.1, -36.4]}>
         <boxGeometry args={[2.4, 0.06, 0.5]} />
         <meshStandardMaterial color="#3a2c18" emissive="#F0C078" emissiveIntensity={1.8} toneMapped={false} />
