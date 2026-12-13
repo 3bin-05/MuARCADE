@@ -412,6 +412,153 @@ export function bannerTexture() {
   return banner;
 }
 
+let court: THREE.CanvasTexture | null = null;
+
+/** Worn stone slabs for the entrance court, warm grout between them. */
+export function courtTexture() {
+  if (court) return court;
+  const { canvas, ctx } = makeCanvas(512, 512);
+  if (ctx) {
+    const rand = noise(211);
+    const shades = ['#25262e', '#1f2027', '#2a2b34', '#22232a'];
+    ctx.fillStyle = '#15161b';
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let row = 0; row < 4; row += 1) {
+      const y = row * 128;
+      const offset = row % 2 === 0 ? 0 : 64;
+      for (let col = -1; col < 4; col += 1) {
+        const x = col * 128 + offset;
+        ctx.fillStyle = shades[(row * 3 + col + 4) % shades.length];
+        ctx.fillRect(x + 3, y + 3, 120, 120);
+
+        const sheen = ctx.createLinearGradient(x, y, x + 120, y + 120);
+        sheen.addColorStop(0, 'rgba(255,250,240,0.05)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0.2)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(x + 3, y + 3, 120, 120);
+
+        for (let fleck = 0; fleck < 18; fleck += 1) {
+          ctx.fillStyle = `rgba(245,237,224,${0.02 + rand() * 0.03})`;
+          ctx.fillRect(x + 6 + rand() * 112, y + 6 + rand() * 112, 2, 2);
+        }
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(200,187,168,0.1)';
+    ctx.lineWidth = 2;
+    for (let line = 0; line <= 4; line += 1) {
+      ctx.beginPath();
+      ctx.moveTo(line * 128, 0);
+      ctx.lineTo(line * 128, 512);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, line * 128);
+      ctx.lineTo(512, line * 128);
+      ctx.stroke();
+    }
+  }
+  court = toTexture(canvas);
+  return court;
+}
+
+let gravel: THREE.CanvasTexture | null = null;
+
+/** Raked gravel with ripple lines, for the garden beds of the court. */
+export function gravelTexture() {
+  if (gravel) return gravel;
+  const { canvas, ctx } = makeCanvas(512, 512);
+  if (ctx) {
+    const rand = noise(307);
+    ctx.fillStyle = '#2a2a2f';
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let y = 0; y < 512; y += 16) {
+      ctx.fillStyle = 'rgba(245,237,224,0.07)';
+      ctx.fillRect(0, y, 512, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(0, y + 2, 512, 3);
+    }
+
+    for (let stone = 0; stone < 1400; stone += 1) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(200,187,168,0.16)' : 'rgba(0,0,0,0.22)';
+      ctx.fillRect(rand() * 512, rand() * 512, 2 + rand() * 2, 2);
+    }
+  }
+  gravel = toTexture(canvas);
+  return gravel;
+}
+
+let fence: THREE.CanvasTexture | null = null;
+
+/** See-through bamboo fence with two rails. */
+export function bambooFenceTexture() {
+  if (fence) return fence;
+  const { canvas, ctx } = makeCanvas(256, 256);
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 256);
+
+    for (let x = 0; x < 256; x += 26) {
+      ctx.fillStyle = '#34372a';
+      ctx.fillRect(x, 0, 19, 256);
+      ctx.fillStyle = 'rgba(245,237,224,0.06)';
+      ctx.fillRect(x + 13, 0, 4, 256);
+      ctx.fillStyle = 'rgba(0,0,0,0.36)';
+      ctx.fillRect(x, 0, 3, 256);
+      ctx.fillStyle = '#24261b';
+      ctx.fillRect(x, 62, 19, 7);
+      ctx.fillRect(x, 176, 19, 7);
+    }
+
+    ctx.fillStyle = '#282b1e';
+    ctx.fillRect(0, 24, 256, 12);
+    ctx.fillRect(0, 214, 256, 12);
+  }
+  fence = toTexture(canvas);
+  return fence;
+}
+
+let scroll: THREE.CanvasTexture | null = null;
+
+/** Paper wall scroll with an ink circle and a red seal. */
+export function scrollTexture() {
+  if (scroll) return scroll;
+  const { canvas, ctx } = makeCanvas(256, 768);
+  if (ctx) {
+    ctx.fillStyle = '#efe3cd';
+    ctx.fillRect(0, 0, 256, 768);
+    ctx.fillStyle = 'rgba(120,96,66,0.1)';
+    ctx.fillRect(0, 0, 256, 768);
+
+    const rand = noise(409);
+    for (let fibre = 0; fibre < 180; fibre += 1) {
+      ctx.fillStyle = `rgba(90,70,46,${0.05 + rand() * 0.05})`;
+      ctx.fillRect(rand() * 256, rand() * 768, 1, 2 + rand() * 8);
+    }
+
+    ctx.strokeStyle = 'rgba(24,20,16,0.85)';
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.arc(128, 250, 74, Math.PI * 0.75, Math.PI * 2.55);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(24,20,16,0.82)';
+    for (let mark = 0; mark < 5; mark += 1) {
+      ctx.fillRect(96, 400 + mark * 62, 64, 12);
+    }
+
+    ctx.fillStyle = '#9b3a2c';
+    ctx.fillRect(92, 640, 44, 44);
+    ctx.fillStyle = '#efe3cd';
+    ctx.font = '600 26px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('μ', 114, 663);
+  }
+  scroll = toTexture(canvas);
+  return scroll;
+}
+
 function hexToRgba(hex: string, alpha: number) {
   const value = hex.replace('#', '');
   const r = parseInt(value.slice(0, 2), 16);

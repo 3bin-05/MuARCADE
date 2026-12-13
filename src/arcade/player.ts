@@ -18,7 +18,7 @@ function clamp(value: number, min: number, max: number) {
 
 /** Keep the visitor inside the street, the corridor and the lounge. */
 export function clampPosition(x: number, z: number) {
-  const nz = clamp(z, -40.6, 9.4);
+  const nz = clamp(z, -40.6, 11.9);
   let minX: number;
   let maxX: number;
 

@@ -1,18 +1,33 @@
 import { useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { MACHINES, LOUNGE, type Machine } from '../data/machines';
-import { floorTexture, makePanelTexture } from './textures';
+import { courtTexture, floorTexture, gravelTexture, makePanelTexture } from './textures';
 import {
+  BambooFence,
   BambooPlant,
   Banner,
   Bench,
   Chochin,
+  HangingScroll,
+  Ikebana,
   LowTable,
   Noren,
+  PostLantern,
   ShojiPanel,
+  SideTable,
+  StepStone,
+  StoneBasin,
+  StoneLantern,
+  Stool,
   Tatami,
+  Torii,
   VendingMachine,
+  WindChime,
+  WoodenChair,
+  WoodenCrate,
+  WoodenDeck,
   WoodWainscot,
+  Zabuton,
 } from './details';
 
 const STONE = '#23232b';
@@ -82,6 +97,244 @@ function Poster({ position, rotationY, lines, footer }: { position: [number, num
   );
 }
 
+/** Fallen petals that drift over the court paving. */
+function Petals() {
+  const petals = useMemo(() => {
+    let seed = 5;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    return Array.from({ length: 26 }, () => ({
+      x: -4.5 + rand() * 9,
+      z: 2.3 + rand() * 9.8,
+      size: 0.06 + rand() * 0.06,
+      turn: rand() * Math.PI,
+      opacity: 0.3 + rand() * 0.35,
+    }));
+  }, []);
+
+  return (
+    <group>
+      {petals.map((petal, index) => (
+        <mesh
+          key={index}
+          position={[petal.x, 0.052, petal.z]}
+          rotation={[-Math.PI / 2, 0, petal.turn]}
+          scale={[petal.size, petal.size * 0.7, 1]}
+        >
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial color="#E8B4A0" transparent opacity={petal.opacity} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** The Japanese rest court where the visitor first stands. */
+function RestCourt({ reduced }: { reduced: boolean }) {
+  const paving = useMemo(() => {
+    const map = courtTexture().clone();
+    map.needsUpdate = true;
+    map.repeat.set(5, 5);
+    return map;
+  }, []);
+
+  const path = useMemo(() => {
+    const map = courtTexture().clone();
+    map.needsUpdate = true;
+    map.repeat.set(2.2, 8);
+    return map;
+  }, []);
+
+  const gravel = useMemo(() => {
+    const map = gravelTexture().clone();
+    map.needsUpdate = true;
+    map.repeat.set(2.4, 3.2);
+    return map;
+  }, []);
+
+  const notice = useMemo(
+    () =>
+      makePanelTexture({
+        lines: ['REST', 'COURT'],
+        footer: 'Game Dev LC',
+        width: 384,
+        height: 512,
+      }),
+    [],
+  );
+
+  return (
+    <group>
+      {/* Paved court over the street */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 8.85]}>
+        <planeGeometry args={[11.2, 14.1]} />
+        <meshStandardMaterial map={paving} roughness={0.38} metalness={0.26} />
+      </mesh>
+
+      {/* Central stone path from the gate to the door */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 8.85]}>
+        <planeGeometry args={[3, 14]} />
+        <meshStandardMaterial map={path} roughness={0.32} metalness={0.3} />
+      </mesh>
+      {[-1.58, 1.58].map((x) => (
+        <mesh key={`path-edge-${x}`} position={[x, 0.05, 8.85]}>
+          <boxGeometry args={[0.14, 0.08, 14]} />
+          <meshStandardMaterial color="#2c2d36" roughness={0.7} />
+        </mesh>
+      ))}
+
+      {/* Step at the arcade door */}
+      <mesh position={[0, 0.06, 2.02]}>
+        <boxGeometry args={[4, 0.12, 0.5]} />
+        <meshStandardMaterial color="#2a2b33" roughness={0.6} />
+      </mesh>
+
+      {/* Raked gravel beds */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.52, 0.022, 4.4]}>
+        <planeGeometry args={[3.55, 4.4]} />
+        <meshStandardMaterial map={gravel} roughness={0.95} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.52, 0.022, 4.4]}>
+        <planeGeometry args={[3.55, 4.4]} />
+        <meshStandardMaterial map={gravel} roughness={0.95} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.6, 0.022, 9.6]}>
+        <planeGeometry args={[3.4, 5.2]} />
+        <meshStandardMaterial map={gravel} roughness={0.95} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.52, 0.022, 10.1]}>
+        <planeGeometry args={[3.55, 4.2]} />
+        <meshStandardMaterial map={gravel} roughness={0.95} />
+      </mesh>
+
+      {/* Stone borders around the beds */}
+      {[-1.74, 5.32].map((x) => (
+        <mesh key={`border-${x}`} position={[x, 0.045, 8.85]}>
+          <boxGeometry args={[0.1, 0.07, 13.8]} />
+          <meshStandardMaterial color="#2c2d36" roughness={0.75} />
+        </mesh>
+      ))}
+
+      {/* Bamboo fences close the court */}
+      <BambooFence position={[-5.32, 0.8, 8.85]} rotationY={Math.PI / 2} length={13.6} />
+      <BambooFence position={[5.32, 0.8, 8.85]} rotationY={-Math.PI / 2} length={13.6} />
+
+      {/* Resting deck with a low table and cushions */}
+      <WoodenDeck position={[-3.45, 0, 8.6]} width={2.2} depth={2.6} />
+      <LowTable position={[-3.45, 0.24, 8.6]} />
+      <Zabuton position={[-3.45, 0.24, 9.5]} />
+      <Zabuton position={[-3.45, 0.24, 7.7]} />
+      <PostLantern position={[-4.85, 0, 7]} rotationY={Math.PI / 2} light={!reduced} />
+      <PostLantern position={[4.85, 0, 6.6]} rotationY={-Math.PI / 2} />
+
+      {/* Stone lanterns and plants in the beds */}
+      <StoneLantern position={[-2.5, 0, 3.4]} light={!reduced} />
+      <StoneLantern position={[2.5, 0, 3.4]} light={!reduced} />
+      <StoneLantern position={[3.4, 0, 10.5]} scale={1.2} light={!reduced} />
+      <BambooPlant position={[4.3, 0, 6]} scale={1.05} />
+      <BambooPlant position={[4.5, 0, 11.7]} scale={1.1} />
+      <BambooPlant position={[-4.7, 0, 11.5]} scale={0.95} />
+      <StoneBasin position={[-2.55, 0, 11]} />
+
+      {/* Tea seat on the right of the path: two chairs around a small table */}
+      <SideTable position={[3.35, 0, 7.35]} rotationY={0.3} />
+      <WoodenChair position={[2.55, 0, 6.8]} rotationY={0.42} />
+      <WoodenChair position={[3.4, 0, 8.15]} rotationY={Math.PI - 0.2} />
+      <WoodenChair position={[4.25, 0, 7.3]} rotationY={-Math.PI / 2} cushion="#5b4a52" />
+
+      {/* Bench against the right fence, facing the court */}
+      <Bench position={[4.9, 0, 9.1]} rotationY={-Math.PI / 2} width={1.4} />
+
+      {/* Crates beside the notice stand */}
+      <WoodenCrate position={[4.55, 0, 3.15]} rotationY={-0.35} scale={0.95} />
+      <WoodenCrate position={[4.05, 0, 3.35]} rotationY={0.55} scale={0.8} />
+
+      {/* Wind chimes under the gate and the garden eave */}
+      <WindChime position={[-1.25, 2.72, 12.16]} />
+      <WindChime position={[1.25, 2.72, 12.16]} scale={0.9} />
+      <WindChime position={[-2.1, 3.32, 15.72]} scale={0.85} />
+      <WindChime position={[2.1, 3.32, 15.72]} scale={0.85} />
+
+      {/* Stepping stones through the raked gravel */}
+      <StepStone position={[1.95, 0.05, 9.5]} rotationY={0.3} />
+      <StepStone position={[2.45, 0.05, 9.85]} rotationY={1.1} />
+      <StepStone position={[2.95, 0.05, 10.2]} rotationY={0.6} radius={0.24} />
+      <StepStone position={[-1.95, 0.05, 10.4]} rotationY={0.8} radius={0.24} />
+      <StepStone position={[-2.35, 0.05, 10.75]} rotationY={0.2} />
+
+      {/* Sign stand by the door */}
+      <group position={[3.6, 0, 2.6]} rotation={[0, -0.42, 0]}>
+        {[-0.26, 0.26].map((x) => (
+          <mesh key={`notice-leg-${x}`} position={[x, 0.5, 0]}>
+            <boxGeometry args={[0.07, 1, 0.07]} />
+            <meshStandardMaterial color="#2a2019" roughness={0.8} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.15, 0]}>
+          <boxGeometry args={[0.78, 1.05, 0.06]} />
+          <meshStandardMaterial color="#2b2118" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 1.15, 0.04]}>
+          <planeGeometry args={[0.68, 0.95]} />
+          <meshBasicMaterial map={notice} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* Torii gate behind the visitor */}
+      <Torii position={[0, 0, 12.05]} />
+
+      {/* Garden wall past the gate, so the view does not end in black */}
+      <mesh position={[0, 1.7, 16.2]}>
+        <boxGeometry args={[19, 3.4, 0.5]} />
+        <meshStandardMaterial color="#1b1b21" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 3.5, 16.2]}>
+        <boxGeometry args={[19.4, 0.22, 0.72]} />
+        <meshStandardMaterial color="#2b2c34" roughness={0.8} />
+      </mesh>
+      <ShojiPanel position={[-3.4, 2.1, 15.93]} rotationY={Math.PI} width={1.7} height={1.5} glow={reduced ? 0.16 : 0.28} />
+      <ShojiPanel position={[0, 2.1, 15.93]} rotationY={Math.PI} width={1.7} height={1.5} glow={reduced ? 0.16 : 0.28} />
+      <ShojiPanel position={[3.4, 2.1, 15.93]} rotationY={Math.PI} width={1.7} height={1.5} glow={reduced ? 0.16 : 0.28} />
+      {[-6.4, -1.7, 1.7, 6.4].map((x) => (
+        <mesh key={`wall-post-${x}`} position={[x, 1.7, 15.9]}>
+          <boxGeometry args={[0.2, 3.4, 0.14]} />
+          <meshStandardMaterial color="#241a12" roughness={0.8} />
+        </mesh>
+      ))}
+      <StoneLantern position={[-4.9, 0, 14.4]} scale={1.15} light={!reduced} />
+      <StoneLantern position={[4.9, 0, 14.4]} scale={1.15} />
+      <pointLight position={[0, 2.8, 14.6]} intensity={reduced ? 10 : 16} distance={9} color="#F0C078" decay={2} />
+
+      {/* Lit shoji on the walls beside the court */}
+      {[5.4, 9.6].map((z) => (
+        <ShojiPanel key={`court-shoji-left-${z}`} position={[-5.94, 2.65, z]} rotationY={Math.PI / 2} width={2.2} height={1.5} glow={reduced ? 0.16 : 0.3} />
+      ))}
+      {[5.4, 9.6].map((z) => (
+        <ShojiPanel key={`court-shoji-right-${z}`} position={[5.44, 2.65, z]} rotationY={-Math.PI / 2} width={2.2} height={1.5} glow={reduced ? 0.16 : 0.3} />
+      ))}
+      {[-5.96, 5.46].map((x) =>
+        [3.2, 7.5, 11.7].map((z) => (
+          <mesh key={`court-wall-post-${x}-${z}`} position={[x, 1.9, z]}>
+            <boxGeometry args={[0.14, 3.8, 0.2]} />
+            <meshStandardMaterial color="#241a12" roughness={0.85} />
+          </mesh>
+        )),
+      )}
+
+      <Petals />
+
+      {/* Warm light over the court */}
+      <pointLight position={[0, 2.5, 6.4]} intensity={reduced ? 20 : 30} distance={15} color="#F0C078" decay={2} />
+      <pointLight position={[0, 2.6, 11.4]} intensity={reduced ? 8 : 12} distance={9} color="#E8B4A0" decay={2} />
+      <SoftPool position={[-3.45, 0.055, 8.6]} radius={1.9} color="#F0C078" />
+      <SoftPool position={[0, 0.06, 9.4]} radius={1.4} />
+      <pointLight position={[3.6, 2.2, 7.5]} intensity={reduced ? 6 : 8} distance={6.5} color="#F0C078" decay={2} />
+    </group>
+  );
+}
+
 function Street() {
   return (
     <group>
@@ -113,7 +366,7 @@ function Street() {
           <meshStandardMaterial color="#1b150c" emissive="#E89B2D" emissiveIntensity={0.35} />
         </mesh>
       ))}
-      <mesh position={[0, 9, 16]}>
+      <mesh position={[0, 9, 20]}>
         <boxGeometry args={[24, 18, 6]} />
         <meshStandardMaterial color={STONE_DARK} roughness={0.95} />
       </mesh>
@@ -136,8 +389,8 @@ function Street() {
       <SakuraTree position={[7.1, 0, 2.6]} />
       <SakuraTree position={[-7.6, 0, 12]} />
 
-      <StreetLamp position={[-5, 0, 2.4]} />
-      <StreetLamp position={[5, 0, 2.4]} />
+      <StreetLamp position={[-5.4, 0, 13.4]} />
+      <StreetLamp position={[5.4, 0, 13.4]} />
     </group>
   );
 }
@@ -214,7 +467,6 @@ function MachineBody({
   onSelect: (id: string) => void;
   visited: boolean;
 }) {
-  const title = machine.title.join('\n');
   const screen = useMemo(
     () =>
       makePanelTexture({
@@ -284,6 +536,8 @@ function MachineBody({
         <circleGeometry args={[0.8, 20]} />
         <meshBasicMaterial color={machine.accent} transparent opacity={0.12} depthWrite={false} />
       </mesh>
+      {/* Stool left out for the next player */}
+      <Stool position={[0, 0, 1.08]} />
     </group>
   );
 }
@@ -304,6 +558,8 @@ function Corridor({ reduced, onSelect, visited }: CorridorProps) {
     [1.5, 2.62, -13],
     [-1.5, 2.62, -21],
     [1.5, 2.62, -29],
+    [1.5, 2.62, -9.2],
+    [-1.5, 2.62, -25.2],
   ];
 
   const floorMap = useMemo(() => {
@@ -415,11 +671,23 @@ function Corridor({ reduced, onSelect, visited }: CorridorProps) {
         <ShojiPanel key={`shoji-right-${z}`} position={[3.12, 2.55, z]} rotationY={-Math.PI / 2} glow={reduced ? 0.18 : 0.34} />
       ))}
 
-      {/* Ceiling beams */}
+      {/* Ceiling beams and long rails, so the roof reads as timber */}
       {beams.map((z) => (
         <mesh key={`beam-${z}`} position={[0, 3.5, z]}>
           <boxGeometry args={[6.5, 0.2, 0.22]} />
           <meshStandardMaterial color="#241c15" roughness={0.85} />
+        </mesh>
+      ))}
+      {[-2.1, 2.1].map((x) => (
+        <mesh key={`long-beam-${x}`} position={[x, 3.52, -16]}>
+          <boxGeometry args={[0.16, 0.14, 34]} />
+          <meshStandardMaterial color="#241c15" roughness={0.85} />
+        </mesh>
+      ))}
+      {[-3.06, 3.06].map((x) => (
+        <mesh key={`cornice-${x}`} position={[x, 3.46, -16]}>
+          <boxGeometry args={[0.08, 0.1, 35]} />
+          <meshStandardMaterial color="#6b4a20" emissive={TRIM} emissiveIntensity={0.16} />
         </mesh>
       ))}
 
@@ -431,8 +699,23 @@ function Corridor({ reduced, onSelect, visited }: CorridorProps) {
       {/* Wall banner */}
       <Banner position={[-3.02, 2.35, -25.4]} rotationY={Math.PI / 2} scale={0.95} />
 
+      {/* Wall scrolls in dark niches, with a small shelf and flowers */}
+      <HangingScroll position={[-3.12, 2.2, -14.2]} rotationY={Math.PI / 2} />
+      <mesh position={[-3.02, 1.03, -14.2]}>
+        <boxGeometry args={[0.18, 0.05, 0.94]} />
+        <meshStandardMaterial color="#2f241a" roughness={0.7} />
+      </mesh>
+      <Ikebana position={[-3.0, 1.06, -14.2]} scale={0.9} />
+      <HangingScroll position={[3.12, 2.2, -22.6]} rotationY={-Math.PI / 2} />
+
       {/* Drinks machine near the entrance */}
       <VendingMachine position={[2.62, 0, -1.6]} rotationY={-Math.PI / 2} />
+
+      {/* Waiting nook just inside the door */}
+      <SideTable position={[-2.6, 0, -2.1]} rotationY={-Math.PI / 2} />
+      <WoodenChair position={[-2.62, 0, -1.15]} rotationY={Math.PI / 2 + 0.2} />
+      <WoodenChair position={[-2.62, 0, -3.05]} rotationY={Math.PI / 2 - 0.2} cushion="#5b4a52" />
+      <WoodenCrate position={[-2.7, 0, -4.1]} rotationY={Math.PI / 2} scale={0.85} />
 
       {/* Plants soften the corners */}
       <BambooPlant position={[-2.62, 0, -13.6]} />
@@ -440,6 +723,7 @@ function Corridor({ reduced, onSelect, visited }: CorridorProps) {
 
       {/* Bench along the left wall */}
       <Bench position={[-2.86, 0, -27]} rotationY={Math.PI / 2} width={1.6} />
+      <WoodenChair position={[-2.68, 0, -25.9]} rotationY={Math.PI / 2 + 0.15} />
 
       {/* Machines */}
       {MACHINES.map((machine) => (
@@ -587,6 +871,14 @@ function Lounge({ reduced }: { reduced: boolean }) {
       <Chochin position={[-3.1, 2.72, -38.4]} scale={1.05} />
       <Chochin position={[3.1, 2.72, -38.4]} scale={1.05} />
 
+      {/* Ceiling coffers */}
+      {[-34.9, -37.3, -39.7].map((z) => (
+        <mesh key={`lounge-beam-${z}`} position={[0, 4.29, z]}>
+          <boxGeometry args={[9.5, 0.16, 0.18]} />
+          <meshStandardMaterial color="#241c15" roughness={0.85} />
+        </mesh>
+      ))}
+
       {/* Warm rug over the tiles */}
       <mesh position={[0, 0.035, -36.4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[5.4, 3.2]} />
@@ -606,6 +898,20 @@ function Lounge({ reduced }: { reduced: boolean }) {
       {/* Low tables and tea sets, clear of the walking line to the terminal */}
       <LowTable position={[-2.95, 0.04, -36.9]} />
       <LowTable position={[2.95, 0.04, -36.9]} />
+
+      {/* Floor cushions around the tables */}
+      <Zabuton position={[-2.95, 0.045, -36.24]} />
+      <Zabuton position={[-2.95, 0.045, -37.56]} color="#4a3f44" />
+      <Zabuton position={[2.95, 0.045, -36.24]} color="#4a3f44" />
+      <Zabuton position={[2.95, 0.045, -37.56]} />
+
+      {/* Tokonoma alcove on the left wall */}
+      <mesh position={[-4.36, 0.11, -39.6]}>
+        <boxGeometry args={[0.58, 0.22, 1.9]} />
+        <meshStandardMaterial color="#2b1c14" roughness={0.45} metalness={0.2} />
+      </mesh>
+      <HangingScroll position={[-4.6, 2.4, -39.6]} rotationY={Math.PI / 2} />
+      <Ikebana position={[-4.36, 0.22, -39.6]} scale={1.1} />
 
       {/* Shoji screens on the side walls */}
       <ShojiPanel position={[-4.62, 2.5, -37.2]} rotationY={Math.PI / 2} width={2.2} height={1.4} glow={reduced ? 0.18 : 0.3} />
@@ -648,6 +954,7 @@ export function Scene({
       <ambientLight intensity={2.1} color="#6f6278" />
       <hemisphereLight args={['#cdb08a', '#0d0c12', 1.45]} />
       <Street />
+      <RestCourt reduced={reduced} />
       <ArcadeFront />
       <Corridor reduced={reduced} onSelect={onSelect} visited={visited} />
       <Lounge reduced={reduced} />

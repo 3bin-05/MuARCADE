@@ -104,7 +104,7 @@ export function Player({
     }
 
     const section =
-      player.z > 1.6 ? 'Street Entrance' : player.z < -33.4 ? 'Learning Circle Lounge' : player.z < -18 ? 'Deeper Arcade' : 'Main Hall';
+      player.z > 1.6 ? 'Rest Court' : player.z < -33.4 ? 'Learning Circle Lounge' : player.z < -18 ? 'Deeper Arcade' : 'Main Hall';
     if (section !== lastSection.current) {
       lastSection.current = section;
       onSectionChange(section);

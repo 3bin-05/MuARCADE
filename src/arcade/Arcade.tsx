@@ -64,7 +64,7 @@ function MoveButton({
 
 export function Arcade({ onExit }: { onExit: () => void }) {
   const [near, setNear] = useState<Nearby>(null);
-  const [section, setSection] = useState('Street Entrance');
+  const [section, setSection] = useState('Rest Court');
   const [active, setActive] = useState<string | null>(null);
   const [showJoin, setShowJoin] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
